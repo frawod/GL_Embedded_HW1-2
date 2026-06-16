@@ -66,12 +66,22 @@ static void MX_USART2_UART_Init(void);
 uint8_t source_buffer[16384];
 uint8_t dest_buffer[16384];
 
-// redirecting printf taken from here: https://dev.to/carolineee/how-to-use-printf-on-stm32-via-serial-uart-40k9
-extern UART_HandleTypeDef huart2;
+// I feel like the names speak for themselves here
+static inline void EnableCycleCounter(void)
+{
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->CYCCNT = 0;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+}
+
+static inline uint32_t GetCycles(void)
+{
+    return DWT->CYCCNT;
+}
 
 int _write(int file, char *ptr, int len)
 {
-    HAL_UART_Transmit(&huart2, (uint8_t *)ptr, len, HAL_MAX_DELAY);
+    for (int i = 0; i < len; i++) ITM_SendChar((*ptr++));
     return len;
 }
 
@@ -116,8 +126,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-
-	  printf("test");
+	  printf("test\n");
 	  HAL_Delay(500);
     /* USER CODE END WHILE */
 
@@ -245,6 +254,7 @@ static void MX_GPIO_Init(void)
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
