@@ -120,14 +120,46 @@ int main(void)
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
+  // the specific data here really shouldn't matter
+  for (int i = 0; i < 16384; i++) source_buffer[i] = i % 256;
+
+  EnableCycleCounter();
+
+  // serial output header for some readability
+  printf("Buffer Size (Bytes), CPU Cycles (memcpy), DMA Cycles\r\n");
+
+  // the actual measurements, doubling each time
+  for (uint32_t size = 4; size <= 16384; size *= 2)
+  {
+      uint32_t start_time, cpu_time, dma_time;
+
+      // --- CPU measurement
+      start_time = GetCycles();
+      memcpy(dest_buffer, source_buffer, size);
+      cpu_time = GetCycles() - start_time;
+
+      // --- DMA measurement
+      start_time = GetCycles();
+
+      HAL_DMA_Start(&hdma_memtomem_dma2_stream0, (uint32_t)source_buffer, (uint32_t)dest_buffer, size);
+
+      // stop everything and wait until DMA finishes
+      HAL_DMA_PollForTransfer(&hdma_memtomem_dma2_stream0, HAL_DMA_FULL_TRANSFER, HAL_MAX_DELAY);
+
+      dma_time = GetCycles() - start_time;
+
+      // --- Measurement output
+      printf("%lu, %lu, %lu\r\n", size, cpu_time, dma_time);
+  }
+
+  printf("finished\r\n");
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  printf("test\n");
-	  HAL_Delay(500);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
